@@ -662,7 +662,14 @@ public:
         int err;
 
         m_Window = params->window;
-        m_FrameRateRange = CAFrameRateRangeMake(params->frameRate, params->frameRate, params->frameRate);
+        // CAFrameRateRangeMake() is macOS 12+ and is consumed only by the
+        // macOS 14+ CAMetalDisplayLink path. Calling it unconditionally makes
+        // the binary reference a QuartzCore symbol that does not exist on
+        // macOS 10.15 (Catalina), which aborts dyld at startup. Fill the struct
+        // directly so no newer symbol is referenced.
+        m_FrameRateRange.minimum = (float)params->frameRate;
+        m_FrameRateRange.maximum = (float)params->frameRate;
+        m_FrameRateRange.preferred = (float)params->frameRate;
 
         id<MTLDevice> device = getMetalDevice();
         if (!device) {
